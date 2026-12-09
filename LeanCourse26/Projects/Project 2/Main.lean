@@ -6,7 +6,7 @@ import Mathlib
 description...
 
 Student 1: Theodor Ulsemer
-Studnet 2: Laura Nimmrich
+Student 2: Laura Nimmrich
 -/
 
 namespace Minty
@@ -33,7 +33,7 @@ def WeaklyConverges (u : ℕ → X) (u₀ : X) : Prop :=
   ∀ φ : StrongDual ℝ X,
   Tendsto (fun n => φ (u n)) Filter.atTop (𝓝 (φ u₀))
 
-/- This defines weak convergence of a sequnce in X*. -/
+/- This defines weak-star convergence of a sequence in X*. -/
 def WeakStarConverges
     (f : ℕ → StrongDual ℝ X)
     (f₀ : StrongDual ℝ X) : Prop :=
@@ -59,8 +59,12 @@ def MaximalMonotone : Prop :=
 
 /- This defines an operator of type M. -/
 def TypeM : Prop :=
-  ∀ (u : ℕ → X), (WeaklyConverges u u₀) ∧ (WeakStarConverges (A u) b)),
-    Filter.limsup (fun n => (A (u n)) (u n)) Filter.atTop ≤ b u₀
+  ∀ (u : ℕ → X) (u₀ : X) (b : StrongDual ℝ X),
+   (WeaklyConverges X u u₀ →
+    WeakStarConverges X (fun n => A (u n)) b →
+    Filter.limsup (fun n => (A (u n)) (u n)) Filter.atTop ≤ b u₀) →
+    A u₀ = b
+
 
 /-! ## 3. Lemmas -/
 
@@ -69,9 +73,20 @@ def TypeM : Prop :=
 theorem mintys_trick
   (mono: MonotoneOperator X A)
   (hemi: HemicontinuousOperator X A) :
-  MaximalMonotone X A ∧ TypeM X A:= by sorry
-
-
-
+  MaximalMonotone X A ∧ TypeM X A:= by
+  constructor
+  · intro u b hu
+    ext w
+    apply le_antisymm
+    ·
+      -- let v : X := u - t • w
+      sorry
+    · sorry
+  · unfold TypeM
+    intro u u₀ b hw
+    unfold MonotoneOperator at mono
+    sorry
 
 end Minty
+
+#min_imports
