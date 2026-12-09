@@ -1,5 +1,4 @@
-import Mathlib
-
+import Mathlib.Analysis.Normed.Module.Basic
 
 /-! ## Topic: Minty's Trick
 
@@ -12,6 +11,8 @@ Student 2: Laura Nimmrich
 namespace Minty
 
 open Filter Topology
+
+#click_suggestions
 
 /-!  ## 1. General Assumptions
 
@@ -48,7 +49,7 @@ def MonotoneOperator : Prop :=
 /- This defines a hemicontinuous operator. -/
 def HemicontinuousOperator : Prop :=
   ∀ u v w : X,
-    Continuous (fun t : Set.Icc (0 : ℝ) 1 => A (u + (t : ℝ) • v) w)
+    Continuous (fun t : ℝ => A (u + t • v) w)
 
 /- This defines a maximally monotone operator. -/
 def MaximalMonotone : Prop :=
@@ -68,6 +69,7 @@ def TypeM : Prop :=
 
 /-! ## 3. Lemmas -/
 
+#leansearch "monotonicity multiplying by constants."
 
 /-! ## 4. Minty's Trick -/
 theorem mintys_trick
@@ -78,8 +80,39 @@ theorem mintys_trick
   · intro u b hu
     ext w
     apply le_antisymm
-    ·
-      -- let v : X := u - t • w
+    · let v : ℝ → X := fun t => u - t • w
+      have hv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, t * (A (v t)) w ≤ t * b w := by
+        intro t ht
+        have rfl : u - (u - t • w) = t • w := by simp [sub_sub_cancel]
+        calc
+          t * (A (v t)) w = t * (A (u - t • w)) w                     := by simp [v]
+                        _ = (A (u - t • w)) (u - (u - t • w))         := by simp
+                        _ = (A (u - t • w)) (u - (u - t • w)) + 0     := by simp
+                        _ ≤ (A (u - t • w)) (u - (u - t • w)) + (b (u - (u - t • w)) - (A (u - t • w)) (u - (u - t • w))) := by
+                          gcongr
+                          apply hu
+                        _ = b (u - (u - t • w))                       := by simp
+                        _ = t * b w                                   := by simp [sub_sub_cancel]
+      have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≤ b w := by
+        intro t ht
+        have hpos : 0 ≤ t := by linarith [ht.1]
+        have hn : t ≠ 0 := by linarith [ht.1]
+        have hdiv' : (t * (A (v t)) w) / t ≤ (t * b w) / t := by
+          apply div_le_div_of_nonneg_right (hv t ht) hpos
+        rw [mul_div_cancel_left₀ (A (v t) w) hn] at hdiv'
+        rw [mul_div_cancel_left₀ (b w) hn] at hdiv'
+        exact hdiv'
+      have hlim : Tendsto (fun t => (A (v t)) w) (𝓝 0) (𝓝 ((A u) w)) := by
+        have hcont : Continuous (fun t : ℝ => A (u - t • w) w) := by
+          have hcont' : Continuous (fun t : ℝ => A (u + t • (-w)) w) := by
+            apply hemi u (-w) w
+          simp at hcont'
+          simp_rw [← sub_eq_add_neg] at hcont'
+          exact hcont'
+        dsimp [v]
+        apply Continuous.tendsto'
+        exact hcont
+        simp
       sorry
     · sorry
   · unfold TypeM
