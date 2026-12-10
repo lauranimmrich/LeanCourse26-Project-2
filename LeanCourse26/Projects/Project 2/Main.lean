@@ -83,7 +83,7 @@ theorem mintys_trick
     · let v : ℝ → X := fun t => u - t • w
       have hv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, t * (A (v t)) w ≤ t * b w := by
         intro t ht
-        have rfl : u - (u - t • w) = t • w := by simp [sub_sub_cancel]
+        have rfl : u - (u - t • w) = t • w := by simp
         calc
           t * (A (v t)) w = t * (A (u - t • w)) w                     := by simp [v]
                         _ = (A (u - t • w)) (u - (u - t • w))         := by simp
@@ -92,7 +92,7 @@ theorem mintys_trick
                           gcongr
                           apply hu
                         _ = b (u - (u - t • w))                       := by simp
-                        _ = t * b w                                   := by simp [sub_sub_cancel]
+                        _ = t * b w                                   := by simp
       have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≤ b w := by
         intro t ht
         have hpos : 0 ≤ t := by linarith [ht.1]
@@ -113,8 +113,52 @@ theorem mintys_trick
         apply Continuous.tendsto'
         exact hcont
         simp
-      sorry
-    · sorry
+      have hlim' : Tendsto (fun t => (A (v t)) w) (𝓝[>] 0) (𝓝 ((A u) w)) := by
+        exact tendsto_nhdsWithin_of_tendsto_nhds hlim
+      apply le_of_tendsto hlim'
+      rw [Filter.eventually_iff_exists_mem]
+      use Set.Ioc (0 : ℝ) 1
+      constructor
+      · apply Ioc_mem_nhdsGT; norm_num
+      · exact hdiv
+    · let v : ℝ → X := fun t => u + t • w
+      have hv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (- t) * (A (v t)) w ≤ (- t) * b w := by
+        intro t ht
+        have rfl : u - (u + t • w) = (- t) • w := by simp
+        calc
+          (- t) * (A (v t)) w = (- t) * (A (u + t • w)) w             := by simp [v]
+                        _ = (A (u + t • w)) (u - (u + t • w))         := by simp
+                        _ = (A (u + t • w)) (u - (u + t • w)) + 0     := by simp
+                        _ ≤ (A (u + t • w)) (u - (u + t • w)) + (b (u - (u + t • w)) - (A (u + t • w)) (u - (u + t • w))) := by
+                          gcongr
+                          apply hu
+                        _ = b (u - (u + t • w))                       := by simp
+                        _ = (- t) * b w                               := by simp
+      have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≥ b w := by
+        intro t ht
+        have hpos : 0 ≤ t := by linarith [ht.1]
+        have hn : t ≠ 0 := by linarith [ht.1]
+        have hdiv' : ((- t) * (A (v t)) w) / t ≤ ((- t) * b w) / t := by
+          apply div_le_div_of_nonneg_right (hv t ht) hpos
+        rw [div_le_div_iff_of_pos_right, mul_le_mul_left_of_neg] at hdiv'
+        exact hdiv'
+        simp [ht.1]
+        exact ht.1
+      have hlim : Tendsto (fun t => (A (v t)) w) (𝓝 0) (𝓝 ((A u) w)) := by
+        have hcont : Continuous (fun t : ℝ => A (u + t • w) w) := by
+          apply hemi u w w
+        dsimp [v]
+        apply Continuous.tendsto'
+        exact hcont
+        simp
+      have hlim' : Tendsto (fun t => (A (v t)) w) (𝓝[>] 0) (𝓝 ((A u) w)) := by
+        exact tendsto_nhdsWithin_of_tendsto_nhds hlim
+      apply ge_of_tendsto hlim'
+      rw [Filter.eventually_iff_exists_mem]
+      use Set.Ioc (0 : ℝ) 1
+      constructor
+      · apply Ioc_mem_nhdsGT; norm_num
+      · exact hdiv
   · unfold TypeM
     intro u u₀ b hw
     unfold MonotoneOperator at mono
