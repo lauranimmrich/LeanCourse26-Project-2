@@ -1,4 +1,9 @@
 import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Data.EReal.Inv
+import Init
+import Mathlib.Topology.Sion
+import Mathlib.Analysis.Normed.Unbundled.SmoothingSeminorm
 
 /-! ## Topic: Minty's Trick
 
@@ -177,16 +182,19 @@ theorem mintys_trick'
   have hlim_A: Tendsto (fun n => ((A (u n) - A v) v)) atTop (𝓝 ((b - A v) v)) := by
     simp_rw [sub_eq_add_neg]
     apply Filter.Tendsto.add
-    unfold WeakStarConverges at hw
-    exact hw.2.1 v
-    simp
-  --have hmlim : Tendsto (fun n => (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v) at Top (𝓝 ((b u₀) - (A v) u₀ - (b - (A v)) v)) := by
-
-
-
+    · unfold WeakStarConverges at hw
+      exact hw.2.1 v
+    · simp
+  have hlimsup : limsup (fun n => - (A v) (u n) - ((A (u n)) - (A v)) v) atTop ≤ ((b u₀) - (A v) u₀ - (b - (A v)) v) := by
+    have hilfe : limsup ((fun n => (A (u n)) (u n)) + (fun n => - (A v) (u n) - ((A (u n)) - (A v)) v)) atTop ≤ limsup (fun n => (A (u n)) (u n)) atTop + limsup (fun n => - (A v) (u n) - ((A (u n)) - (A v)) v) atTop := by
+      -- apply limsup_add_le
+      sorry
+    sorry
   sorry
 
 
+
+#check limsup
 end Minty
 
 #min_imports
