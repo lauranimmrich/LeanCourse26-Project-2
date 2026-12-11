@@ -86,14 +86,15 @@ theorem mintys_trick
       intro t ht
       have rfl : u - (u - t • w) = t • w := by simp
       calc
-        t * (A (v t)) w = t * (A (u - t • w)) w                     := by simp [v]
-                      _ = (A (u - t • w)) (u - (u - t • w))         := by simp
-                      _ = (A (u - t • w)) (u - (u - t • w)) + 0     := by simp
-                      _ ≤ (A (u - t • w)) (u - (u - t • w)) + (b (u - (u - t • w)) - (A (u - t • w)) (u - (u - t • w))) := by
+        t * (A (v t)) w = t * (A (u - t • w)) w                                       := by simp [v]
+                      _ = (A (u - t • w)) (u - (u - t • w))                           := by simp
+                      _ = (A (u - t • w)) (u - (u - t • w)) + 0                       := by simp
+                      _ ≤ (A (u - t • w)) (u - (u - t • w))
+                          + (b (u - (u - t • w)) - (A (u - t • w)) (u - (u - t • w))) := by
                         gcongr
                         apply hu
-                      _ = b (u - (u - t • w))                       := by simp
-                      _ = t * b w                                   := by simp
+                      _ = b (u - (u - t • w))                                         := by simp
+                      _ = t * b w                                                     := by simp
     have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≤ b w := by
       intro t ht
       have hpos : 0 ≤ t := by linarith [ht.1]
@@ -172,10 +173,10 @@ theorem mintys_trick'
   have hm : ∀ n : ℕ, 0 ≤ (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v := by
     intro n
     calc
-      0 ≤ (A (u n)) ((u n) - v) - (A v) ((u n) - v)                 := mono (u n) v
-      _ = ((A (u n)) (u n) - (A (u n)) v) - ((A v) (u n) - (A v) v) := by rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_sub]
-      _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) v - (A v) v)   := by ring
-      _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v     := by rw [←sub_apply (A (u n)) (A v) v]
+      0 ≤ (A (u n)) ((u n) - v) - (A v) ((u n) - v)                   := mono (u n) v
+      _ = ((A (u n)) (u n) - (A (u n)) v) - ((A v) (u n) - (A v) v)   := by rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_sub]
+      _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) v - (A v) v)     := by ring
+      _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v       := by rw [←sub_apply (A (u n)) (A v) v]
   have hlim_u: Tendsto (fun n => ((A v) (u n))) atTop (𝓝 ((A v) u₀)) := by
     unfold WeaklyConverges at hw
     exact hw.1 (A v)
@@ -192,7 +193,7 @@ theorem mintys_trick'
     sorry
   sorry
 
-
+#check limsup_add_le
 
 #check limsup
 end Minty
