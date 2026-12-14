@@ -1,13 +1,10 @@
+import Mathlib.Algebra.Order.Ring.Star
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Normed.Module.Basic
-import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.Data.EReal.Inv
-import Init
-import Mathlib.Topology.Sion
-import Mathlib.Analysis.Normed.Unbundled.SmoothingSeminorm
+import Mathlib.Analysis.Normed.Order.Lattice
+import Mathlib.Topology.GDelta.MetrizableSpace
 
 /-! ## Topic: Minty's Trick
-
-description...
 
 Student 1: Theodor Ulsemer
 Student 2: Laura Nimmrich
@@ -20,15 +17,10 @@ open Filter Topology
 #click_suggestions
 
 /-!  ## 1. General Assumptions
-
-We work with a real Banach space X and an operator
-A mapping X into its continuous dual X*.
--/
-
+We work with a real normed space X and an operator A mapping X into its continuous dual X*.-/
 variable (X : Type*)
   [NormedAddCommGroup X]
   [NormedSpace ℝ X]
-  --[CompleteSpace X]
 
 variable (A : X → StrongDual ℝ X)
 
@@ -72,10 +64,14 @@ def TypeM : Prop :=
 
 
 /-! ## 3. Lemmas -/
+lemma limsup_add_le_real {a b : ℕ → ℝ} : limsup (a + b) atTop ≤ limsup a atTop + limsup b atTop := by
+  sorry
+
+lemma limsup_nonneg_real (f : ℕ → ℝ) (h : ∀ n, 0 ≤ f n) : 0 ≤ limsup f atTop := by sorry
+
 
 /-! ## 4. Minty's Trick -/
 theorem mintys_trick
-  --(mono: MonotoneOperator X A)
   (hemi: HemicontinuousOperator X A) :
   MaximalMonotone X A:= by
   intro u b hu
@@ -95,15 +91,8 @@ theorem mintys_trick
                         apply hu
                       _ = b (u - (u - t • w))                                         := by simp
                       _ = t * b w                                                     := by simp
-    have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≤ b w := by
-      intro t ht
-      have hpos : 0 ≤ t := by linarith [ht.1]
-      have hn : t ≠ 0 := by linarith [ht.1]
-      have hdiv' : (t * (A (v t)) w) / t ≤ (t * b w) / t := by
-        apply div_le_div_of_nonneg_right (hv t ht) hpos
-      rw [mul_div_cancel_left₀ (A (v t) w) hn] at hdiv'
-      rw [mul_div_cancel_left₀ (b w) hn] at hdiv'
-      exact hdiv'
+    have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≤ b w :=
+      fun t ht => le_of_mul_le_mul_left (hv t ht) ht.1
     have hlim : Tendsto (fun t => (A (v t)) w) (𝓝 0) (𝓝 ((A u) w)) := by
       have hcont : Continuous (fun t : ℝ => A (u - t • w) w) := by
         have hcont' : Continuous (fun t : ℝ => A (u + t • (-w)) w) := by
@@ -131,21 +120,14 @@ theorem mintys_trick
         (- t) * (A (v t)) w = (- t) * (A (u + t • w)) w             := by simp [v]
                       _ = (A (u + t • w)) (u - (u + t • w))         := by simp
                       _ = (A (u + t • w)) (u - (u + t • w)) + 0     := by simp
-                      _ ≤ (A (u + t • w)) (u - (u + t • w)) + (b (u - (u + t • w)) - (A (u + t • w)) (u - (u + t • w))) := by
+                      _ ≤ (A (u + t • w)) (u - (u + t • w)) + (b (u - (u + t • w))
+                          - (A (u + t • w)) (u - (u + t • w)))      := by
                         gcongr
                         apply hu
                       _ = b (u - (u + t • w))                       := by simp
                       _ = (- t) * b w                               := by simp
-    have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≥ b w := by
-      intro t ht
-      have hpos : 0 ≤ t := by linarith [ht.1]
-      have hn : t ≠ 0 := by linarith [ht.1]
-      have hdiv' : ((- t) * (A (v t)) w) / t ≤ ((- t) * b w) / t := by
-        apply div_le_div_of_nonneg_right (hv t ht) hpos
-      rw [div_le_div_iff_of_pos_right, mul_le_mul_left_of_neg] at hdiv'
-      exact hdiv'
-      simp [ht.1]
-      exact ht.1
+    have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≥ b w :=
+      fun t ht => (mul_le_mul_left_of_neg (neg_neg_of_pos ht.1)).1 (hv t ht)
     have hlim : Tendsto (fun t => (A (v t)) w) (𝓝 0) (𝓝 ((A u) w)) := by
       have hcont : Continuous (fun t : ℝ => A (u + t • w) w) := by
         apply hemi u w w
@@ -168,34 +150,53 @@ theorem mintys_trick'
   TypeM X A:= by
   unfold TypeM
   intro u u₀ b hw
-  ext v
-  unfold MonotoneOperator at mono
-  have hm : ∀ n : ℕ, 0 ≤ (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v := by
-    intro n
-    calc
-      0 ≤ (A (u n)) ((u n) - v) - (A v) ((u n) - v)                   := mono (u n) v
-      _ = ((A (u n)) (u n) - (A (u n)) v) - ((A v) (u n) - (A v) v)   := by rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_sub]
-      _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) v - (A v) v)     := by ring
-      _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v       := by rw [←sub_apply (A (u n)) (A v) v]
-  have hlim_u: Tendsto (fun n => ((A v) (u n))) atTop (𝓝 ((A v) u₀)) := by
-    unfold WeaklyConverges at hw
-    exact hw.1 (A v)
-  have hlim_A: Tendsto (fun n => ((A (u n) - A v) v)) atTop (𝓝 ((b - A v) v)) := by
-    simp_rw [sub_eq_add_neg]
-    apply Filter.Tendsto.add
-    · unfold WeakStarConverges at hw
-      exact hw.2.1 v
-    · simp
-  have hlimsup : limsup (fun n => - (A v) (u n) - ((A (u n)) - (A v)) v) atTop ≤ ((b u₀) - (A v) u₀ - (b - (A v)) v) := by
-    have hilfe : limsup ((fun n => (A (u n)) (u n)) + (fun n => - (A v) (u n) - ((A (u n)) - (A v)) v)) atTop ≤ limsup (fun n => (A (u n)) (u n)) atTop + limsup (fun n => - (A v) (u n) - ((A (u n)) - (A v)) v) atTop := by
-      -- apply limsup_add_le
-      sorry
-    sorry
-  sorry
+  have hmlimsup : ∀ v : X, 0 ≤ b u₀ - (A v) u₀ - (b - (A v)) v := by
+    intro v
+    unfold MonotoneOperator at mono
+    have hm : ∀ n  : ℕ, 0 ≤ (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v := by
+      intro n
+      calc
+        0 ≤ (A (u n)) ((u n) - v) - (A v) ((u n) - v)                   := mono (u n) v
+        _ = ((A (u n)) (u n) - (A (u n)) v) - ((A v) (u n) - (A v) v)   := by
+          rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_sub]
+        _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) v - (A v) v)     := by ring
+        _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v       := by
+          rw [←sub_apply (A (u n)) (A v) v]
+    have hlim_u: Tendsto (fun n => ((A v) (u n))) atTop (𝓝 ((A v) u₀)) := by
+      unfold WeaklyConverges at hw
+      exact hw.1 (A v)
+    have hlim_A: Tendsto (fun n => ((A (u n) - A v) v)) atTop (𝓝 ((b - A v) v)) := by
+      simp_rw [sub_eq_add_neg]
+      apply Tendsto.add
+      · unfold WeakStarConverges at hw
+        exact hw.2.1 v
+      · simp
+    have hlimsup : limsup (fun n => ((A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v)) atTop
+      ≤ ((b u₀) - (A v) u₀ - (b - (A v)) v) := by
+      let f : ℕ → ℝ := fun n => (A (u n)) (u n)
+      let g : ℕ → ℝ := fun n => - (A v) (u n) - ((A (u n)) - (A v)) v
+      have hfg : (fun n => ((A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v)) = f + g := by
+        ext n
+        dsimp [f, g]
+        ring
+      have hglim: limsup g atTop = - (A v) u₀ - (b - (A v)) v := by
+        dsimp [g]
+        apply Tendsto.limsup_eq
+        apply Tendsto.sub
+        · simp
+          exact hlim_u
+        · exact hlim_A
+      calc
+        limsup (fun n => ((A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v)) atTop
+          = limsup (f + g) atTop                := by grind
+        _ ≤ limsup f atTop + limsup g atTop     := by exact limsup_add_le_real
+        _ ≤ b u₀ + limsup g atTop               := by dsimp [f]; grw [hw.2.2]
+        _ = b u₀ - (A v) u₀ - (b - (A v)) v     := by rw [hglim]; ring
+    grw [← hlimsup]
+    exact limsup_nonneg_real (fun n ↦ (A (u n)) (u n) - (A v) (u n) - (A (u n) - A v) v) hm
+  simp_rw [sub_apply, sub_sub_sub_comm, ← map_sub] at hmlimsup
+  exact mintys_trick X A hemi u₀ b hmlimsup
 
-#check limsup_add_le
-
-#check limsup
 end Minty
 
 #min_imports
