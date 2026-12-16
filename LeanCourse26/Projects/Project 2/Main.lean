@@ -1,3 +1,4 @@
+import Mathlib
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Normed.Module.Basic
@@ -64,10 +65,14 @@ def TypeM : Prop :=
 
 
 /-! ## 3. Lemmas -/
-lemma limsup_add_le_real {a b : ℕ → ℝ} : limsup (a + b) atTop ≤ limsup a atTop + limsup b atTop := by
+lemma limsup_add_le_real {a b : ℕ → ℝ} : limsup (a + b) atTop = limsup a atTop + lim b atTop := by
   sorry
 
-lemma limsup_nonneg_real (f : ℕ → ℝ) (h : ∀ n, 0 ≤ f n) : 0 ≤ limsup f atTop := by sorry
+lemma limsup_nonneg_real (f : ℕ → ℝ) (h : ∀ n, 0 ≤ f n) : 0 ≤ Filter.limsup f atTop := by
+  unfold Filter.limsup
+  unfold limsSup
+  --contradiction
+  sorry
 
 
 /-! ## 4. Minty's Trick -/
@@ -189,7 +194,34 @@ theorem mintys_trick'
       calc
         limsup (fun n => ((A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v)) atTop
           = limsup (f + g) atTop                := by grind
-        _ ≤ limsup f atTop + limsup g atTop     := by exact limsup_add_le_real
+        _ ≤ limsup f atTop + limsup g atTop     := by
+          apply limsup_add_le
+          · apply isBoundedUnder_of
+            rw [show f = fun n ↦ (A (u n)) (u n) from rfl]
+            have hm' : ∀ (n : ℕ), (A (u n)) (u n) ≥  (A v) (u n) + (A (u n) - A v) v := by grind
+            have hglim' : Tendsto (- g) atTop (𝓝 ((A v) u₀ + (b - A v) v)) := by
+              rw [show g = fun n ↦ -(A v) (u n) - (A (u n) - A v) v from rfl, Pi.neg_def]
+              simp_rw [neg_sub, sub_neg_eq_add, add_comm]
+              apply Tendsto.add
+              · apply hlim_u
+              · exact hlim_A
+            have hgbound : ∃ c, ∀ n, c ≤ -g n := by
+              obtain ⟨c, hc⟩ := hglim'.bddBelow_range
+              exact ⟨c, fun n => hc ⟨n, rfl⟩⟩
+            obtain ⟨c, hc⟩ := hgbound
+            rw [show g = fun n ↦ -(A v) (u n) - (A (u n) - A v) v from rfl] at hc
+            simp_rw [neg_sub', sub_neg_eq_add, neg_neg] at hc
+            use c
+            intro n
+            simp
+            grw [hm' n]
+            exact hc n
+          · apply isBoundedUnder_of
+            rw [show f = fun n ↦ (A (u n)) (u n) from rfl]
+            simp
+            sorry
+          · sorry
+          · sorry
         _ ≤ b u₀ + limsup g atTop               := by dsimp [f]; grw [hw.2.2]
         _ = b u₀ - (A v) u₀ - (b - (A v)) v     := by rw [hglim]; ring
     grw [← hlimsup]
@@ -198,5 +230,7 @@ theorem mintys_trick'
   exact mintys_trick X A hemi u₀ b hmlimsup
 
 end Minty
+
+#check limsup_add_le
 
 #min_imports
