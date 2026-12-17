@@ -39,11 +39,6 @@ def WeakStarConverges
   ∀ x : X,
     Tendsto (fun n => f n x) atTop (𝓝 (f₀ x))
 
-/- This defines a monotone operator. -/
-def MonotoneOperator : Prop :=
-  ∀ u v : X,
-    0 ≤ (A u) (u - v) - (A v) (u - v)
-
 /- This defines a hemicontinuous operator. -/
 def HemicontinuousOperator : Prop :=
   ∀ u v w : X,
@@ -52,9 +47,14 @@ def HemicontinuousOperator : Prop :=
 /- This defines a maximally monotone operator. -/
 def MaximalMonotone : Prop :=
   ∀ (u : X) (b : StrongDual ℝ X),
-    (∀ v : X,
-      0 ≤ b (u - v) - (A v) (u - v)) →
+    (∀ w : X,
+      0 ≤ b (u - w) - (A w) (u - w)) →
     A u = b
+
+/- This defines a monotone operator. -/
+def MonotoneOperator : Prop :=
+  ∀ u v : X,
+    0 ≤ (A u) (u - v) - (A v) (u - v)
 
 /- This defines an operator of type M. -/
 def TypeM : Prop :=
@@ -168,7 +168,7 @@ theorem mintys_trick'
 
   -- We first show that for all v in X, the inequality 0 ≤ b u₀ - (A v) u₀ - (b - (A v)) v holds.
   -- Afterwards we apply Minty's trick to conclude that A u₀ = b.
-  have hmlimsup : ∀ v : X, 0 ≤ b u₀ - (A v) u₀ - (b - (A v)) v := by
+  have hv : ∀ v : X, 0 ≤ b u₀ - (A v) u₀ - (b - (A v)) v := by
     intro v
     unfold MonotoneOperator at mono
 
@@ -251,12 +251,10 @@ theorem mintys_trick'
     exact limsup_nonneg_real (fun n ↦ (A (u n)) (u n) - (A v) (u n) - (A (u n) - A v) v) hm
 
   -- Now we can apply Minty's trick to conclude that A u₀ = b.
-  simp_rw [sub_apply, sub_sub_sub_comm, ← map_sub] at hmlimsup
-  exact mintys_trick X A hemi u₀ b hmlimsup
+  simp_rw [sub_apply, sub_sub_sub_comm, ← map_sub] at hv
+  exact mintys_trick X A hemi u₀ b hv
 
 end Minty
 
-#check limsup_add_le
-#print limsup_add_le
 
 #min_imports
