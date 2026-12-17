@@ -65,8 +65,6 @@ def TypeM : Prop :=
 
 
 /-! ## 3. Lemmas -/
-lemma limsup_add_le_real {a b : ℕ → ℝ} : limsup (a + b) atTop = limsup a atTop + lim b atTop := by
-  sorry
 
 lemma limsup_nonneg_real (f : ℕ → ℝ) (h : ∀ n, 0 ≤ f n) : 0 ≤ Filter.limsup f atTop := by
   unfold Filter.limsup
@@ -82,6 +80,8 @@ theorem mintys_trick
   intro u b hu
   ext w
   apply le_antisymm
+
+  -- Introducing the variable v in form of a function, once with + and once with -.
   · let v : ℝ → X := fun t => u - t • w
     have hv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, t * (A (v t)) w ≤ t * b w := by
       intro t ht
@@ -96,8 +96,12 @@ theorem mintys_trick
                         apply hu
                       _ = b (u - (u - t • w))                                         := by simp
                       _ = t * b w                                                     := by simp
+
+  -- dividing by t
     have hdiv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (A (v t)) w ≤ b w :=
       fun t ht => le_of_mul_le_mul_left (hv t ht) ht.1
+
+  -- proving the limit of (A (v t)) w as t tends to 0 is (A u) w
     have hlim : Tendsto (fun t => (A (v t)) w) (𝓝 0) (𝓝 ((A u) w)) := by
       have hcont : Continuous (fun t : ℝ => A (u - t • w) w) := by
         have hcont' : Continuous (fun t : ℝ => A (u + t • (-w)) w) := by
@@ -109,6 +113,8 @@ theorem mintys_trick
       apply Continuous.tendsto'
       exact hcont
       simp
+
+  -- restricting the limit to positive t
     have hlim' : Tendsto (fun t => (A (v t)) w) (𝓝[>] 0) (𝓝 ((A u) w)) := by
       exact tendsto_nhdsWithin_of_tendsto_nhds hlim
     apply le_of_tendsto hlim'
@@ -117,6 +123,8 @@ theorem mintys_trick
     constructor
     · apply Ioc_mem_nhdsGT; norm_num
     · exact hdiv
+
+  -- The second part is almost identical to the first part, but with a plus sign in front of t.
   · let v : ℝ → X := fun t => u + t • w
     have hv : ∀ t ∈ Set.Ioc (0 : ℝ) 1, (- t) * (A (v t)) w ≤ (- t) * b w := by
       intro t ht
@@ -149,15 +157,22 @@ theorem mintys_trick
     · apply Ioc_mem_nhdsGT; norm_num
     · exact hdiv
 
+
+/-! ## 4. The M-Property -/
 theorem mintys_trick'
   (mono: MonotoneOperator X A)
   (hemi: HemicontinuousOperator X A) :
   TypeM X A:= by
   unfold TypeM
   intro u u₀ b hw
+
+  -- We first show that for all v in X, the inequality 0 ≤ b u₀ - (A v) u₀ - (b - (A v)) v holds.
+  -- Afterwards we apply Minty's trick to conclude that A u₀ = b.
   have hmlimsup : ∀ v : X, 0 ≤ b u₀ - (A v) u₀ - (b - (A v)) v := by
     intro v
     unfold MonotoneOperator at mono
+
+  -- Using the monotonicity of A
     have hm : ∀ n  : ℕ, 0 ≤ (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v := by
       intro n
       calc
@@ -167,6 +182,8 @@ theorem mintys_trick'
         _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) v - (A v) v)     := by ring
         _ = (A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v       := by
           rw [←sub_apply (A (u n)) (A v) v]
+
+  -- The second and third terms converge
     have hlim_u: Tendsto (fun n => ((A v) (u n))) atTop (𝓝 ((A v) u₀)) := by
       unfold WeaklyConverges at hw
       exact hw.1 (A v)
@@ -176,8 +193,12 @@ theorem mintys_trick'
       · unfold WeakStarConverges at hw
         exact hw.2.1 v
       · simp
+
+  -- Now we can take the limsup of the inequality and use the fact that limsup is monotone.
     have hlimsup : limsup (fun n => ((A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v)) atTop
       ≤ ((b u₀) - (A v) u₀ - (b - (A v)) v) := by
+
+  -- introducing f and g to split into the converging and non-converging parts
       let f : ℕ → ℝ := fun n => (A (u n)) (u n)
       let g : ℕ → ℝ := fun n => - (A v) (u n) - ((A (u n)) - (A v)) v
       have hfg : (fun n => ((A (u n)) (u n) - (A v) (u n) - ((A (u n)) - (A v)) v)) = f + g := by
@@ -196,6 +217,8 @@ theorem mintys_trick'
           = limsup (f + g) atTop                := by grind
         _ ≤ limsup f atTop + limsup g atTop     := by
           apply limsup_add_le
+
+  -- The lemma limsupp_add_le requires bounds from above AND below for both f and g.
           · apply isBoundedUnder_of
             rw [show f = fun n ↦ (A (u n)) (u n) from rfl]
             have hm' : ∀ (n : ℕ), (A (u n)) (u n) ≥  (A v) (u n) + (A (u n) - A v) v := by grind
@@ -226,11 +249,14 @@ theorem mintys_trick'
         _ = b u₀ - (A v) u₀ - (b - (A v)) v     := by rw [hglim]; ring
     grw [← hlimsup]
     exact limsup_nonneg_real (fun n ↦ (A (u n)) (u n) - (A v) (u n) - (A (u n) - A v) v) hm
+
+  -- Now we can apply Minty's trick to conclude that A u₀ = b.
   simp_rw [sub_apply, sub_sub_sub_comm, ← map_sub] at hmlimsup
   exact mintys_trick X A hemi u₀ b hmlimsup
 
 end Minty
 
 #check limsup_add_le
+#print limsup_add_le
 
 #min_imports
